@@ -80,7 +80,7 @@ class VhfRadioPublisher(BasePublisher):
             flags |= 2  # FLAG_RX
         if self.dual_active:
             flags |= 4  # FLAG_DUAL_ACTIVE
-        if self._rng.choice([True, False]):
+        if self._rng.random() < 0.05:
             flags |= 8  # FLAG_GENERAL_ERROR
         return flags
 
