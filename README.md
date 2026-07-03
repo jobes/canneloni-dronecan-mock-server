@@ -10,8 +10,10 @@ This simulator is designed for developers of avionics, autopilots, and control s
 
 - **🔄 Bidirectional Communication:** Handles receiving and sending CAN frames encapsulated in Cannelloni UDP packets.
 - **💓 DroneCAN Heartbeat:** Periodically broadcasts `uavcan.protocol.NodeStatus` messages with node status (Node Health, Mode, Uptime).
-- **🛰️ GPX Flight Simulation (Fix2):** Loads a real flight path from a GPX file (`assets/flight.gpx`) and broadcasts complex `uavcan.equipment.gnss.Fix2` messages in real time (coordinates, altitude, 3D velocity, satellites, etc.).
-- **⛽ ICE Reciprocating Status:** Broadcasts `uavcan.equipment.ice.reciprocating.Status` with configurable min/max ranges in `config.yaml`.
+- **🛰️ GPX Flight Simulation (Fix2):** Loads a real flight path from a GPX file (`assets/flight.gpx`) and broadcasts `uavcan.equipment.gnss.Fix2` messages in real time.
+- **⛽ ICE Telemetry:** Broadcasts `uavcan.equipment.ice.reciprocating.Status` and `uavcan.equipment.ice.FuelTankStatus` with configurable min/max ranges in `config.yaml`.
+- **🎙️ VHF Radio Simulation:** Broadcasts `stork.equipment.vhf_radio.FastStatus` and `stork.equipment.vhf_radio.FullStatus`, and handles `stork.equipment.vhf_radio.Action` service requests.
+- **🧪 Stork Engine RPM:** Broadcasts `stork.equipment.ice.EngineRPM` messages.
 - **🧬 Dynamic Node Allocation (DNA):** Supports the standard protocol for automatic Node ID assignment (`uavcan.protocol.dynamic_node_id.Allocation`).
 - **ℹ️ Node Information:** Responds to `uavcan.protocol.GetNodeInfo` service requests and constructs valid multi-frame responses with node metadata.
 - **🛡️ Socket-Free Python implementation:** The Python script communicates strictly via a UDP network socket, meaning it requires no native SocketCAN C-libraries or complex Python wrapper setups to run.
@@ -40,7 +42,7 @@ The entire infrastructure consists of three cooperating layers:
 To run the system successfully, you will need:
 
 - **Linux OS** (required for the `vcan` kernel module)
-- **Python 3.8+**
+- **Python 3.10+**
 - **Cannelloni Daemon** (installed via your package manager or compiled from [source](https://github.com/mguentner/cannelloni))
 - Python dependencies (e.g., `pyyaml` and `zeroconf` for mDNS)
 
@@ -78,69 +80,60 @@ _Tip: Keep this command running in a separate terminal window or run it in the b
 Start the main Python script:
 
 ```bash
-python3 main.py
+python3 main.py --config config.yaml --log-level INFO
 ```
 
 Upon successful startup, a clean dashboard showing the node status will appear in the terminal, and the application will wait for the first incoming packet (the client).
+
+For troubleshooting, you can increase verbosity with `--log-level DEBUG`.
 
 ---
 
 ## 🛠️ Configuration
 
-You can customize the simulated node's behavior and properties in the `config.yaml` file.
+You can customize the simulated node's behavior and properties in the `config.yaml` file. The loader merges your values with sensible defaults, so you only need to override the fields you care about.
 
 ```yaml
 # Cannelloni DroneCAN Mock Node Configuration
-node_id: 2                      # Default node ID (0 for dynamic assignment via DNA)
-node_name: "gateway.mock"       # Node name sent in GetNodeInfo
-priority: 4                     # Message priority (0-7, where 0 is highest)
-heartbeat_interval: 1.0         # Heartbeat broadcast interval in seconds
-gpx: "assets/flight.gpx"        # Path to the GPX flight track file for the GPS simulator
-local_port: 20001               # Local UDP port for Cannelloni communication
+node_id: 2
+node_name: "gateway.mock"
+priority: 4
+heartbeat_interval: 1.0
+gpx: "assets/flight.gpx"
+local_port: 20001
+peer_timeout: 10.0
+reassembler_session_timeout: 2.0
 
 ice_reciprocating:
-   interval: 1.0
-   engine_load_percent:
-      min: 10
-      max: 75
-   engine_speed_rpm:
-      min: 700
-      max: 2400
-   throttle_position_percent:
-      min: 8
-      max: 70
-   cylinder_status:
-      - ignition_timing_deg:
-            min: 6.0
-            max: 20.0
-         injection_time_ms:
-            min: 1.5
-            max: 6.0
-         cylinder_head_temperature:
-            min: 340.0
-            max: 410.0
-         exhaust_gas_temperature:
-            min: 700.0
-            max: 980.0
-         lambda_coefficient:
-            min: 0.85
-            max: 1.10
-      - ignition_timing_deg:
-            min: 6.0
-            max: 20.0
-         injection_time_ms:
-            min: 1.5
-            max: 6.0
-         cylinder_head_temperature:
-            min: 340.0
-            max: 410.0
-         exhaust_gas_temperature:
-            min: 700.0
-            max: 980.0
-         lambda_coefficient:
-            min: 0.85
-            max: 1.10
-   # Extend this section with any other fields you want to randomize.
+  interval: 1.0
+  engine_load_percent:
+    min: 10
+    max: 75
+  engine_speed_rpm:
+    min: 700
+    max: 2400
+  throttle_position_percent:
+    min: 8
+    max: 70
+
+stork_engine_rpm:
+  interval: 0.1
+  engine_speed_rpm:
+    min: 700
+    max: 2400
+
+ice_fuel_tank:
+  interval: 1.0
+  available_fuel_volume_cm3:
+    min: 1000.0
+    max: 10000.0
+
+vhf_radio:
+  radio_instance: 0
+  fast_interval: 1.0
+  full_interval: 5.0
+  active_frequency_khz: 118000
+  standby_frequency_khz: 121500
 ```
 
 To run with a custom configuration file:
@@ -173,11 +166,14 @@ To visualize and interact with our simulated node:
 
 ## 📁 Project Structure
 
-- `main.py` - Application entry point, handling UDP sockets and managing asynchronous tasks.
+- `main.py` - Application entry point with CLI flags for config selection and log level.
+- `app_runtime.py` - Async runtime, UDP bridge handling, and mDNS advertisement.
+- `config_loader.py` - Default config handling, merge logic, and validation.
+- `node_factory.py` - Composes the default publishers, services, and reassembler.
 - `node.py` - Core logic of the simulated DroneCAN node, binding publishers and service handlers.
-- `cannelloni.py` - Encapsulation and decapsulation of CAN frames from/into Cannelloni UDP packets.
+- `cannelloni.py` - Encapsulation and decapsulation of CAN frames from and into Cannelloni UDP packets.
 - `dronecan.py` - Low-level DroneCAN message serialization and bit packing.
 - `reassembler.py` - Reassembles multi-frame transfers from incoming CAN transport frames.
-- `publishers/` - Components responsible for generating and broadcasting periodic messages (Heartbeat, GNSS GPS).
-- `services/` - Service handlers for processing incoming requests (GetNodeInfo).
+- `publishers/` - Periodic broadcasters for Heartbeat, GNSS, ICE, fuel tank, stork RPM, and VHF radio.
+- `services/` - Service handlers for `GetNodeInfo` and VHF radio `Action`.
 - `assets/` - Static assets, including flight routes in GPX format.
