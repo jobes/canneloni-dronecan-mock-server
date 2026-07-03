@@ -11,6 +11,12 @@ from constants import (
     DRONECAN_ICE_RECIPROCATING_STATUS_SIGNATURE,
     DRONECAN_STORK_ENGINE_RPM_DTID,
     DRONECAN_STORK_ENGINE_RPM_SIGNATURE,
+    DRONECAN_VHF_ACTION_DTID,
+    DRONECAN_VHF_ACTION_SIGNATURE,
+    DRONECAN_VHF_FAST_STATUS_DTID,
+    DRONECAN_VHF_FAST_STATUS_SIGNATURE,
+    DRONECAN_VHF_FULL_STATUS_DTID,
+    DRONECAN_VHF_FULL_STATUS_SIGNATURE,
 )
 from node import DroneCANMockNode
 from publishers.base import BasePublisher, ClockProtocol
@@ -19,9 +25,11 @@ from publishers.gnss import GNSSPublisher
 from publishers.heartbeat import HeartbeatPublisher
 from publishers.ice import IceReciprocatingPublisher
 from publishers.stork_engine_rpm import StorkEngineRPMPublisher
+from publishers.vhf_radio import VhfRadioPublisher
 from reassembler import TransferReassembler
 from services.base import BaseServiceHandler
 from services.node_info import GetNodeInfoHandler
+from services.vhf_action import VhfRadioActionHandler
 
 
 @dataclass
@@ -34,6 +42,7 @@ class NodeConfig:
     ice_config: Mapping[str, object]
     stork_engine_rpm_config: Mapping[str, object]
     fuel_tank_config: Mapping[str, object]
+    vhf_radio_config: Mapping[str, object]
     reassembler_session_timeout: float
 
 
@@ -86,8 +95,21 @@ def _build_stork_engine_rpm_publisher(config: NodeConfig, clock: ClockProtocol) 
     )
 
 
+def _build_vhf_radio_publisher(config: NodeConfig, clock: ClockProtocol) -> BasePublisher:
+    return VhfRadioPublisher(
+        node_id=config.node_id,
+        clock=clock,
+        priority=config.priority,
+        config=config.vhf_radio_config,
+    )
+
+
 def _build_get_node_info_handler(config: NodeConfig) -> tuple[int, BaseServiceHandler]:
     return DRONECAN_GETNODEINFO_DTID, GetNodeInfoHandler(node_id=config.node_id, node_name=config.node_name)
+
+
+def _build_vhf_radio_action_handler(config: NodeConfig) -> tuple[int, BaseServiceHandler]:
+    return DRONECAN_VHF_ACTION_DTID, VhfRadioActionHandler(node_id=config.node_id)
 
 
 PUBLISHER_REGISTRY: tuple[PublisherBuilder, ...] = (
@@ -96,14 +118,17 @@ PUBLISHER_REGISTRY: tuple[PublisherBuilder, ...] = (
     _build_ice_reciprocating_publisher,
     _build_fuel_tank_publisher,
     _build_stork_engine_rpm_publisher,
+    _build_vhf_radio_publisher,
 )
 
 SERVICE_REGISTRY: tuple[ServiceBuilder, ...] = (
     _build_get_node_info_handler,
+    _build_vhf_radio_action_handler,
 )
 
 REASSEMBLER_SIGNATURE_REGISTRY: dict[tuple[bool, int], int] = {
     (True, DRONECAN_GETNODEINFO_DTID): DRONECAN_GETNODEINFO_SIGNATURE,
+    (True, DRONECAN_VHF_ACTION_DTID): DRONECAN_VHF_ACTION_SIGNATURE,
     (False, DRONECAN_ICE_RECIPROCATING_STATUS_DTID): DRONECAN_ICE_RECIPROCATING_STATUS_SIGNATURE,
     (False, DRONECAN_ICE_FUEL_TANK_STATUS_DTID): DRONECAN_ICE_FUEL_TANK_STATUS_SIGNATURE,
     (False, DRONECAN_STORK_ENGINE_RPM_DTID): DRONECAN_STORK_ENGINE_RPM_SIGNATURE,
@@ -118,6 +143,7 @@ def build_default_publishers(
     ice_config: Mapping[str, object],
     stork_engine_rpm_config: Mapping[str, object],
     fuel_tank_config: Mapping[str, object],
+    vhf_radio_config: Mapping[str, object],
     clock: ClockProtocol,
 ) -> Sequence[BasePublisher]:
     config = NodeConfig(
@@ -129,6 +155,7 @@ def build_default_publishers(
         ice_config=ice_config,
         stork_engine_rpm_config=stork_engine_rpm_config,
         fuel_tank_config=fuel_tank_config,
+        vhf_radio_config=vhf_radio_config,
         reassembler_session_timeout=2.0,
     )
     return [builder(config, clock) for builder in PUBLISHER_REGISTRY]
@@ -144,6 +171,7 @@ def build_default_service_handlers(node_id: int, node_name: str) -> dict[int, Ba
         ice_config={},
         stork_engine_rpm_config={},
         fuel_tank_config={},
+        vhf_radio_config={},
         reassembler_session_timeout=2.0,
     )
     return {service_id: handler for service_id, handler in (builder(config) for builder in SERVICE_REGISTRY)}

@@ -245,3 +245,66 @@ def build_stork_engine_rpm_payload(
     bw.write_unsigned(throttle_position_percent, 7)
     return bw.get_bytes()
 
+
+def build_vhf_fast_status_payload(
+    radio_instance: int,
+    flags: int,
+) -> bytes:
+    """
+    Serializes a stork.equipment.vhf_radio.FastStatus message payload.
+    """
+    bw = BitWriter()
+    bw.write_unsigned(radio_instance, 2)
+    bw.write_unsigned(flags, 8)
+    return bw.get_bytes()
+
+
+def build_vhf_full_status_payload(
+    radio_instance: int,
+    active_frequency_khz: int,
+    standby_frequency_khz: int,
+    flags: int,
+    volume: int,
+    squelch: int,
+    vox: int,
+    intercom: int,
+    mic_gain: list[int],
+    active_station_name: str,
+    standby_station_name: str,
+) -> bytes:
+    """
+    Serializes a stork.equipment.vhf_radio.FullStatus message payload.
+    """
+    bw = BitWriter()
+    bw.write_unsigned(radio_instance, 2)
+    bw.write_unsigned(active_frequency_khz, 18)
+    bw.write_unsigned(standby_frequency_khz, 18)
+    bw.write_unsigned(flags, 8)
+    bw.write_unsigned(volume, 7)
+    bw.write_unsigned(squelch, 7)
+    bw.write_unsigned(vox, 7)
+    bw.write_unsigned(intercom, 7)
+
+    # mic_gain: uint7[<=8]
+    gain_list = mic_gain or []
+    if len(gain_list) > 8:
+        raise ValueError("mic_gain can contain at most 8 elements")
+    bw.write_unsigned(len(gain_list), 4)
+    for g in gain_list:
+        bw.write_unsigned(g, 7)
+
+    # active_station_name: uint8[<=20]
+    name_bytes = active_station_name.encode('ascii', errors='ignore')[:20]
+    bw.write_unsigned(len(name_bytes), 5)
+    for b in name_bytes:
+        bw.write_unsigned(b, 8)
+
+    # standby_station_name: uint8[<=20]
+    # TAO applies, so no length prefix!
+    stb_bytes = standby_station_name.encode('ascii', errors='ignore')[:20]
+    for b in stb_bytes:
+        bw.write_unsigned(b, 8)
+
+    return bw.get_bytes()
+
+

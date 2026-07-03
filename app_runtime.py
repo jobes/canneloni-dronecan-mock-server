@@ -138,6 +138,7 @@ async def run_server(config: ServerConfig) -> None:
         ice_config=config['ice_reciprocating'],
         stork_engine_rpm_config=config['stork_engine_rpm'],
         fuel_tank_config=config['ice_fuel_tank'],
+        vhf_radio_config=config['vhf_radio'],
         reassembler_session_timeout=config['reassembler_session_timeout'],
     )
     node = build_default_node(node_config, clock)

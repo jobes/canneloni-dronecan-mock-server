@@ -2,7 +2,7 @@
 # VHF Radio full status message.
 #
 
-uint8 radio_instance              # 0 = COM1, 1 = COM2...
+uint2 radio_instance              # 0 = COM1, 1 = COM2...
 
 uint18 active_frequency_khz       # Active frequency in kHz (e.g., 118000 to 136975)
 uint18 standby_frequency_khz      # Standby frequency in kHz (e.g., 118000 to 136975)

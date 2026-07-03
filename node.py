@@ -47,7 +47,14 @@ class DroneCANMockNode:
         if ice_publisher and stork_publisher:
             setattr(ice_publisher, 'stork_rpm_provider', stork_publisher)
 
+        # Link VhfRadioPublisher to VhfRadioActionHandler if both present
+        vhf_publisher = next((p for p in self.publishers if p.__class__.__name__ == 'VhfRadioPublisher'), None)
+        vhf_handler = service_handlers.get(221)
+        if vhf_publisher and vhf_handler:
+            setattr(vhf_handler, 'vhf_publisher', vhf_publisher)
+
         self.service_handlers: dict[int, BaseServiceHandler] = service_handlers
+
         self.reassembler: TransferReassembler = reassembler
 
     def get_uptime_sec(self) -> int:

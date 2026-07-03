@@ -23,6 +23,8 @@ class ServerConfig(TypedDict):
     ice_reciprocating: dict[str, object]
     stork_engine_rpm: dict[str, object]
     ice_fuel_tank: dict[str, object]
+    vhf_radio: dict[str, object]
+
 
 
 DEFAULT_CONFIG: ServerConfig = {
@@ -85,6 +87,20 @@ DEFAULT_CONFIG: ServerConfig = {
         'fuel_consumption_rate_cm3pm': {'min': 0.0, 'max': 220.0},
         'fuel_temperature': {'min': 278.0, 'max': 325.0},
         'fuel_tank_id': {'min': 0, 'max': 0},
+    },
+    'vhf_radio': {
+        'radio_instance': 0,
+        'fast_interval': 1.0,
+        'full_interval': 5.0,
+        'active_frequency_khz': 118000,
+        'standby_frequency_khz': 121500,
+        'volume': 50,
+        'squelch': 10,
+        'vox': 20,
+        'intercom': 30,
+        'mic_gain': [50, 60],
+        'active_station_name': "COM1 ACT",
+        'standby_station_name': "COM1 STB",
     },
 }
 
@@ -209,6 +225,11 @@ def _validate_server_config(config: ServerConfig) -> None:
     if 'interval' in stork_cfg:
         _validate_positive_float(cast(object, stork_cfg['interval']), 'stork_engine_rpm.interval')
     _validate_min_max_ranges(cast(object, stork_cfg), 'stork_engine_rpm')
+
+    vhf_cfg = config.get('vhf_radio', {})
+    if not isinstance(vhf_cfg, Mapping):
+        raise ValueError('vhf_radio must be a mapping')
+
 
 
 def load_config(config_path: str) -> ServerConfig:

@@ -126,3 +126,18 @@ ice_fuel_tank:
   fuel_tank_id:
     min: 0
     max: 0
+
+vhf_radio:
+  radio_instance: 0
+  fast_interval: 1.0
+  full_interval: 5.0
+  active_frequency_khz: 118000
+  standby_frequency_khz: 121500
+  volume: 50
+  squelch: 10
+  vox: 20
+  intercom: 30
+  mic_gain: [50, 60]
+  active_station_name: "COM1 ACT"
+  standby_station_name: "COM1 STB"
+
