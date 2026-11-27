@@ -23,6 +23,7 @@ class ServerConfig(TypedDict):
     ice_reciprocating: dict[str, object]
     stork_engine_rpm: dict[str, object]
     ice_fuel_tank: dict[str, object]
+    indicated_airspeed: dict[str, object]
     vhf_radio: dict[str, object]
 
 
@@ -101,6 +102,11 @@ DEFAULT_CONFIG: ServerConfig = {
         'mic_gain': [50, 60],
         'active_station_name': "COM1 ACT",
         'standby_station_name': "COM1 STB",
+    },
+    'indicated_airspeed': {
+        'interval': 0.5,
+        'min_ias_kmh': 70.0,
+        'max_ias_kmh': 130.0,
     },
 }
 
@@ -229,6 +235,16 @@ def _validate_server_config(config: ServerConfig) -> None:
     vhf_cfg = config.get('vhf_radio', {})
     if not isinstance(vhf_cfg, Mapping):
         raise ValueError('vhf_radio must be a mapping')
+
+    ias_cfg = config.get('indicated_airspeed', {})
+    if not isinstance(ias_cfg, Mapping):
+        raise ValueError('indicated_airspeed must be a mapping')
+    if 'interval' in ias_cfg:
+        _validate_positive_float(cast(object, ias_cfg['interval']), 'indicated_airspeed.interval')
+    if 'min_ias_kmh' in ias_cfg:
+        _validate_positive_float(cast(object, ias_cfg['min_ias_kmh']), 'indicated_airspeed.min_ias_kmh')
+    if 'max_ias_kmh' in ias_cfg:
+        _validate_positive_float(cast(object, ias_cfg['max_ias_kmh']), 'indicated_airspeed.max_ias_kmh')
 
 
 

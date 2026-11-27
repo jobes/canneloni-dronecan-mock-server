@@ -4,7 +4,7 @@ node_id: 2
 node_name: "gateway.mock"
 priority: 4
 heartbeat_interval: 1.0
-gpx: "assets/flight.gpx"
+gpx: "assets/flight_cz.gpx"
 local_port: 20001
 peer_timeout: 10.0
 reassembler_session_timeout: 2.0
@@ -111,7 +111,6 @@ stork_engine_rpm:
     min: 8
     max: 70
 
-
 ice_fuel_tank:
   interval: 1.0
   available_fuel_volume_cm3:
@@ -141,3 +140,7 @@ vhf_radio:
   active_station_name: "COM1 ACT"
   standby_station_name: "COM1 STB"
 
+indicated_airspeed:
+  interval: 0.5
+  min_ias_kmh: 70.0
+  max_ias_kmh: 130.0

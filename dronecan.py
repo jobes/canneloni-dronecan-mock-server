@@ -308,3 +308,20 @@ def build_vhf_full_status_payload(
     return bw.get_bytes()
 
 
+def build_indicated_airspeed_payload(
+    indicated_airspeed: float,
+    indicated_airspeed_variance: float = 0.0,
+) -> bytes:
+    """
+    Serializes a uavcan.equipment.air_data.IndicatedAirspeed DroneCAN message payload (DTID 1021).
+
+    DSDL definition:
+        float16 indicated_airspeed            # m/s
+        float16 indicated_airspeed_variance   # (m/s)^2
+    """
+    bw = BitWriter()
+    bw.write_float16(indicated_airspeed)
+    bw.write_float16(indicated_airspeed_variance)
+    return bw.get_bytes()
+
+

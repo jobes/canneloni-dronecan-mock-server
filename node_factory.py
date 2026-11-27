@@ -9,6 +9,8 @@ from constants import (
     DRONECAN_ICE_FUEL_TANK_STATUS_SIGNATURE,
     DRONECAN_ICE_RECIPROCATING_STATUS_DTID,
     DRONECAN_ICE_RECIPROCATING_STATUS_SIGNATURE,
+    DRONECAN_INDICATED_AIRSPEED_DTID,
+    DRONECAN_INDICATED_AIRSPEED_SIGNATURE,
     DRONECAN_STORK_ENGINE_RPM_DTID,
     DRONECAN_STORK_ENGINE_RPM_SIGNATURE,
     DRONECAN_VHF_ACTION_DTID,
@@ -23,6 +25,7 @@ from publishers.base import BasePublisher, ClockProtocol
 from publishers.fuel_tank import IceFuelTankPublisher
 from publishers.gnss import GNSSPublisher
 from publishers.heartbeat import HeartbeatPublisher
+from publishers.ias import IndicatedAirspeedPublisher
 from publishers.ice import IceReciprocatingPublisher
 from publishers.stork_engine_rpm import StorkEngineRPMPublisher
 from publishers.vhf_radio import VhfRadioPublisher
@@ -42,6 +45,7 @@ class NodeConfig:
     ice_config: Mapping[str, object]
     stork_engine_rpm_config: Mapping[str, object]
     fuel_tank_config: Mapping[str, object]
+    indicated_airspeed_config: Mapping[str, object]
     vhf_radio_config: Mapping[str, object]
     reassembler_session_timeout: float
 
@@ -86,6 +90,15 @@ def _build_fuel_tank_publisher(config: NodeConfig, clock: ClockProtocol) -> Base
     )
 
 
+def _build_indicated_airspeed_publisher(config: NodeConfig, clock: ClockProtocol) -> BasePublisher:
+    return IndicatedAirspeedPublisher(
+        node_id=config.node_id,
+        clock=clock,
+        priority=config.priority,
+        config=config.indicated_airspeed_config,
+    )
+
+
 def _build_stork_engine_rpm_publisher(config: NodeConfig, clock: ClockProtocol) -> BasePublisher:
     return StorkEngineRPMPublisher(
         node_id=config.node_id,
@@ -117,6 +130,7 @@ PUBLISHER_REGISTRY: tuple[PublisherBuilder, ...] = (
     _build_gnss_publisher,
     _build_ice_reciprocating_publisher,
     _build_fuel_tank_publisher,
+    _build_indicated_airspeed_publisher,
     _build_stork_engine_rpm_publisher,
     _build_vhf_radio_publisher,
 )
@@ -132,6 +146,7 @@ REASSEMBLER_SIGNATURE_REGISTRY: dict[tuple[bool, int], int] = {
     (False, DRONECAN_ICE_RECIPROCATING_STATUS_DTID): DRONECAN_ICE_RECIPROCATING_STATUS_SIGNATURE,
     (False, DRONECAN_ICE_FUEL_TANK_STATUS_DTID): DRONECAN_ICE_FUEL_TANK_STATUS_SIGNATURE,
     (False, DRONECAN_STORK_ENGINE_RPM_DTID): DRONECAN_STORK_ENGINE_RPM_SIGNATURE,
+    (False, DRONECAN_INDICATED_AIRSPEED_DTID): DRONECAN_INDICATED_AIRSPEED_SIGNATURE,
 }
 
 
@@ -143,6 +158,7 @@ def build_default_publishers(
     ice_config: Mapping[str, object],
     stork_engine_rpm_config: Mapping[str, object],
     fuel_tank_config: Mapping[str, object],
+    indicated_airspeed_config: Mapping[str, object],
     vhf_radio_config: Mapping[str, object],
     clock: ClockProtocol,
 ) -> Sequence[BasePublisher]:
@@ -155,6 +171,7 @@ def build_default_publishers(
         ice_config=ice_config,
         stork_engine_rpm_config=stork_engine_rpm_config,
         fuel_tank_config=fuel_tank_config,
+        indicated_airspeed_config=indicated_airspeed_config,
         vhf_radio_config=vhf_radio_config,
         reassembler_session_timeout=2.0,
     )
@@ -171,6 +188,7 @@ def build_default_service_handlers(node_id: int, node_name: str) -> dict[int, Ba
         ice_config={},
         stork_engine_rpm_config={},
         fuel_tank_config={},
+        indicated_airspeed_config={},
         vhf_radio_config={},
         reassembler_session_timeout=2.0,
     )
